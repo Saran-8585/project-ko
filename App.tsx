@@ -1,45 +1,70 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React, { useEffect, useState, useRef } from 'react';
+import { View, StyleSheet, BackHandler, Alert } from 'react-native';
+import { PaperProvider, Portal, Dialog, Button, Text } from 'react-native-paper';
+import { StatusBar, ActivityIndicator } from 'react-native';
+import { theme } from './src/constants/theme';
+import { useDatabase } from './src/hooks/useDatabase';
+import { colors } from './src/constants/colors';
+import AppNavigator from './src/navigation/AppNavigator';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+export default function App() {
+  const { isReady, error } = useDatabase();
+  const [splashDone, setSplashDone] = useState(false);
+  const [exitVisible, setExitVisible] = useState(false);
+  const currentRouteRef = useRef('Home');
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  useEffect(() => {
+    if (isReady || error) {
+      setTimeout(() => setSplashDone(true), 300);
+    }
+  }, [isReady, error]);
+
+  useEffect(() => {
+    const onBackPress = () => {
+      if (currentRouteRef.current === 'Home') {
+        setExitVisible(true);
+        return true;
+      }
+      return false;
+    };
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => subscription.remove();
+  }, []);
+
+  if (!splashDone) {
+    return (
+      <View style={styles.splash}>
+        <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
+        <ActivityIndicator size="large" color="#FFFFFF" />
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
-}
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
+    <PaperProvider theme={theme}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+      <AppNavigator />
+      <Portal>
+        <Dialog visible={exitVisible} onDismiss={() => setExitVisible(false)}>
+          <Dialog.Title>Exit App?</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="bodyMedium">Are you sure you want to exit?</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setExitVisible(false)}>Cancel</Button>
+            <Button onPress={() => BackHandler.exitApp()} textColor={colors.error}>Exit</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+    </PaperProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  splash: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
   },
 });
-
-export default App;

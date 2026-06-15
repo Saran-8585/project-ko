@@ -53,6 +53,9 @@ yarn-error.log
 **/fastlane/screenshots
 **/fastlane/test_output
 
+# APK files
+*.apk
+
 # Bundle artifact
 *.jsbundle
 
